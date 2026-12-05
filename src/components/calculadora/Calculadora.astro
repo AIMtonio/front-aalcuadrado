@@ -1,0 +1,211 @@
+---
+/**
+ * Una calculadora de insumos (velas o jabones): a partir de los gramos de agua que le
+ * caben al molde, el material bruto, la esencia y el material neto que hay que pesar.
+ * Las cuentas están en `src/domain/calculadora.ts`. Lo que vaya en el slot (notas)
+ * sale debajo de los resultados.
+ */
+import { RECETAS, type NombreReceta } from '@/domain/calculadora';
+import Icono from '@/components/Icono.astro';
+
+interface Props {
+  receta: NombreReceta;
+  titulo: string;
+  icono: 'vela' | 'jabon';
+  ayuda: string;
+  /** El cursor arranca en esta calculadora. */
+  enfocar?: boolean;
+}
+
+const { receta, titulo, icono, ayuda, enfocar = false } = Astro.props;
+const { material, factor, porcentajeEsencia } = RECETAS[receta];
+const Material = material.charAt(0).toUpperCase() + material.slice(1);
+---
+
+<section class={`calc-seccion calc--${receta}`} id={receta} aria-labelledby={`${receta}-titulo`}>
+  <h2 class="calc-seccion__titulo" id={`${receta}-titulo`}>
+    <Icono nombre={icono} />
+    {titulo}
+  </h2>
+  <p class="texto-secundario">{ayuda}</p>
+
+  <form class="calc-seccion__form" data-calculadora={receta}>
+    <label class="calc-seccion__campo">
+      <span>Agua que le entra al molde</span>
+      <span class="calc-seccion__entrada">
+        <input
+          name="agua"
+          type="number"
+          inputmode="decimal"
+          min="0"
+          step="any"
+          placeholder="0"
+          autocomplete="off"
+          autofocus={enfocar}
+        />
+        <span aria-hidden="true">g</span>
+      </span>
+    </label>
+
+    <dl class="calc-seccion__resultados" aria-live="polite">
+      <div class="calc-seccion__fila">
+        <dt>{Material} bruta <small>agua × {factor}</small></dt>
+        <dd data-resultado="bruto">—</dd>
+      </div>
+      <div class="calc-seccion__fila">
+        <dt>Esencia <small>{porcentajeEsencia} % de la {material} bruta</small></dt>
+        <dd data-resultado="esencia">—</dd>
+      </div>
+      <div class="calc-seccion__fila calc-seccion__fila--total">
+        <dt>{Material} neta <small>{material} bruta − esencia</small></dt>
+        <dd data-resultado="neto">—</dd>
+      </div>
+    </dl>
+  </form>
+
+  <slot />
+</section>
+
+<script>
+  import { RECETAS, calcularInsumos, type Insumos, type NombreReceta } from '@/domain/calculadora';
+
+  const formato = new Intl.NumberFormat('es-MX', { maximumFractionDigits: 1 });
+
+  for (const formulario of document.querySelectorAll<HTMLFormElement>('[data-calculadora]')) {
+    const receta = RECETAS[formulario.dataset.calculadora as NombreReceta];
+    const agua = formulario.querySelector<HTMLInputElement>('input[name="agua"]')!;
+    const salidas = [...formulario.querySelectorAll<HTMLElement>('[data-resultado]')];
+
+    const mostrar = () => {
+      const gramos = agua.valueAsNumber;
+      const insumos = Number.isFinite(gramos) && gramos > 0 ? calcularInsumos(gramos, receta) : null;
+      for (const salida of salidas) {
+        const valor = insumos?.[salida.dataset.resultado as keyof Insumos];
+        salida.textContent = valor === undefined ? '—' : `${formato.format(valor)} g`;
+      }
+    };
+
+    agua.addEventListener('input', mostrar);
+    formulario.addEventListener('submit', (e) => e.preventDefault());
+    // Al volver con "atrás", el navegador puede recordar el número escrito.
+    mostrar();
+  }
+</script>
+
+<style>
+  /* Cada calculadora con su color: velas en terracota, jabones en morado. */
+  .calc--velas {
+    --acento: var(--color-cera);
+    --acento-oscuro: var(--color-cera-oscuro);
+    --acento-suave: var(--color-cera-suave);
+  }
+
+  .calc--jabones {
+    --acento: var(--color-morado);
+    --acento-oscuro: var(--color-morado);
+    --acento-suave: var(--color-morado-suave);
+  }
+
+  .calc-seccion {
+    display: grid;
+    gap: var(--espacio-2);
+    padding-top: var(--espacio-7);
+    scroll-margin-top: var(--espacio-4);
+  }
+
+  .calc-seccion + .calc-seccion {
+    margin-top: var(--espacio-7);
+    border-top: 2px dashed var(--color-borde);
+  }
+
+  .calc-seccion__titulo {
+    display: flex;
+    align-items: center;
+    gap: var(--espacio-2);
+    font-family: var(--fuente-display);
+    font-size: var(--texto-xl);
+    color: var(--acento);
+  }
+
+  .calc-seccion__form {
+    margin-top: var(--espacio-4);
+    display: grid;
+    gap: var(--espacio-6);
+  }
+
+  .calc-seccion__campo {
+    display: grid;
+    gap: var(--espacio-2);
+    font-weight: 700;
+  }
+
+  .calc-seccion__entrada {
+    display: flex;
+    align-items: center;
+    gap: var(--espacio-3);
+    font-size: var(--texto-xl);
+  }
+
+  .calc-seccion__entrada input {
+    flex: 1;
+    min-width: 0;
+    padding: var(--espacio-3) var(--espacio-4);
+    font: inherit;
+    border: 2px solid var(--color-borde);
+    border-radius: var(--radio-md);
+    background: var(--color-blanco);
+  }
+
+  .calc-seccion__entrada input:focus-visible {
+    outline: none;
+    border-color: var(--acento);
+    box-shadow: 0 0 0 3px var(--acento-suave);
+  }
+
+  .calc-seccion__resultados {
+    display: grid;
+    border: 1px solid var(--color-borde);
+    border-radius: var(--radio-lg);
+    overflow: hidden;
+    background: var(--color-blanco);
+  }
+
+  .calc-seccion__fila {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: var(--espacio-4);
+    padding: var(--espacio-4) var(--espacio-5);
+  }
+
+  .calc-seccion__fila + .calc-seccion__fila {
+    border-top: 1px solid var(--color-borde);
+  }
+
+  .calc-seccion__fila dt {
+    display: grid;
+    font-weight: 700;
+  }
+
+  .calc-seccion__fila small {
+    font-weight: 400;
+    font-size: var(--texto-xs);
+    color: var(--color-lavanda);
+  }
+
+  .calc-seccion__fila dd {
+    font-size: var(--texto-lg);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  .calc-seccion__fila--total {
+    background: var(--acento-suave);
+  }
+
+  .calc-seccion__fila--total dd {
+    font-family: var(--fuente-display);
+    font-size: var(--texto-xl);
+    color: var(--acento-oscuro);
+  }
+</style>

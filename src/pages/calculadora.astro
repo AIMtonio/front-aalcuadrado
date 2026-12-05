@@ -1,15 +1,14 @@
 ---
 /**
- * Calculadora de insumos para velas. Página privada: no tiene enlaces desde el sitio,
+ * Calculadora de insumos para velas y jabones. Página privada: no tiene enlaces desde el sitio,
  * no sale en el sitemap (ver `astro.config.mjs`), pide a los buscadores no indexarla y
  * no carga Analytics. Se entra escribiendo la dirección: /calculadora/
  */
 import { Font } from 'astro:assets';
 import '@/styles/global.css';
 import { sitio } from '@/config/sitio';
-import { FACTOR_CERA, PORCENTAJE_ESENCIA } from '@/domain/calculadora';
-
 import Icono from '@/components/Icono.astro';
+import Calculadora from '@/components/calculadora/Calculadora.astro';
 
 const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
 
@@ -54,116 +53,80 @@ const temperaturas = [
   <body>
     <main class="calc contenedor">
       <h1 class="calc__titulo">Calculadora de insumos</h1>
-      <p class="texto-secundario">Pon los gramos de agua que le caben al molde o al recipiente.</p>
+      <nav class="calc__saltos" aria-label="Calculadoras">
+        <a href="#velas" class="calc__salto calc__salto--velas"><Icono nombre="vela" /> Velas</a>
+        <a href="#jabones" class="calc__salto calc__salto--jabones"><Icono nombre="jabon" /> Jabones</a>
+      </nav>
 
-      <form class="calc__form" data-calculadora>
-        <label class="calc__campo">
-          <span>Agua que le entra al molde</span>
-          <span class="calc__entrada">
-            <input name="agua" type="number" inputmode="decimal" min="0" step="any" placeholder="0" autocomplete="off" autofocus />
-            <span aria-hidden="true">g</span>
-          </span>
-        </label>
+      <Calculadora
+        receta="velas"
+        titulo="Velas"
+        icono="vela"
+        ayuda="Pon los gramos de agua que le caben al molde o al recipiente."
+        enfocar
+      >
+        <aside class="nota" aria-labelledby="nota-titulo">
+          <h3 class="nota__titulo" id="nota-titulo"><Icono nombre="vela" /> Nota: temperaturas</h3>
 
-        <dl class="calc__resultados" aria-live="polite">
-          <div class="calc__fila">
-            <dt>Cera bruta <small>agua × {FACTOR_CERA}</small></dt>
-            <dd data-resultado="ceraBruta">—</dd>
-          </div>
-          <div class="calc__fila">
-            <dt>Esencia <small>{PORCENTAJE_ESENCIA} % de la cera bruta</small></dt>
-            <dd data-resultado="esencia">—</dd>
-          </div>
-          <div class="calc__fila calc__fila--total">
-            <dt>Cera neta <small>cera bruta − esencia</small></dt>
-            <dd data-resultado="ceraNeta">—</dd>
-          </div>
-        </dl>
-      </form>
-
-      <aside class="nota" aria-labelledby="nota-titulo">
-        <h2 class="nota__titulo" id="nota-titulo"><Icono nombre="vela" /> Nota: temperaturas</h2>
-
-        {
-          temperaturas.map(({ cera, etapas }) => (
-            <div class="nota__tabla">
-              <table>
-                <caption>{cera}</caption>
-                <thead>
-                  <tr>
-                    <th scope="col">Etapa</th>
-                    <th scope="col">Tú</th>
-                    <th scope="col">Internet</th>
-                    <th scope="col">Usa</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {etapas.map(({ etapa, tuyo, internet, promedio }) => (
+          {
+            temperaturas.map(({ cera, etapas }) => (
+              <div class="nota__tabla">
+                <table>
+                  <caption>{cera}</caption>
+                  <thead>
                     <tr>
-                      <th scope="row">{etapa}</th>
-                      <td>{tuyo}°</td>
-                      <td>{internet}°</td>
-                      <td class="nota__promedio">≈ {promedio} °C</td>
+                      <th scope="col">Etapa</th>
+                      <th scope="col">Tú</th>
+                      <th scope="col">Internet</th>
+                      <th scope="col">Usa</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          ))
-        }
+                  </thead>
+                  <tbody>
+                    {etapas.map(({ etapa, tuyo, internet, promedio }) => (
+                      <tr>
+                        <th scope="row">{etapa}</th>
+                        <td>{tuyo}°</td>
+                        <td>{internet}°</td>
+                        <td class="nota__promedio">≈ {promedio} °C</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            ))
+          }
 
-        <h3>Conclusión</h3>
-        <ul>
-          <li>
-            <strong>La soya de bajo punto de fusión se funde a 45–50 °C</strong>, pero los proveedores la calientan a 82–85 °C:
-            tus 70–75 °C sí la derriten, aunque a mayor temperatura la fragancia se integra mejor y la vela suelta más aroma
-            al encenderse.
-          </li>
-          <li>
-            <strong>La fragancia se agrega más caliente de lo que tenías</strong>, en ambas ceras. A 60–65 °C la soya ya está
-            espesando y la fragancia puede no mezclarse bien. No pases de 85 °C para no evaporar las notas ligeras del aroma.
-          </li>
-          <li>
-            <strong>Tu vertido para soya está bien</strong>: 50–55 °C entra en el rango del fabricante (52–63 °C). Más frío
-            salen grumos y la superficie áspera; más caliente, "frosting" (manchas blancas) y hundimientos.
-          </li>
-          <li>
-            <strong>La parafina se vierte un poco más caliente</strong>: CandleScience recomienda unos 77 °C. Por debajo de
-            71 °C salen "líneas de salto" y se pega peor al vidrio.
-          </li>
-          <li>Tu 9 % de esencia coincide con el máximo recomendado para soya (7–9 %; hasta 10 % en algunas).</li>
-          <li>
-            Los rangos cambian con la marca de cera, el recipiente y la temporada: haz una vela de prueba con cada cera nueva y
-            revisa la ficha técnica de tu proveedor.
-          </li>
-        </ul>
-      </aside>
+          <h4>Conclusión</h4>
+          <ul>
+            <li>
+              <strong>La soya de bajo punto de fusión se funde a 45–50 °C</strong>, pero los proveedores la calientan a 82–85 °C:
+              tus 70–75 °C sí la derriten, aunque a mayor temperatura la fragancia se integra mejor y la vela suelta más aroma
+              al encenderse.
+            </li>
+            <li>
+              <strong>La fragancia se agrega más caliente de lo que tenías</strong>, en ambas ceras. A 60–65 °C la soya ya está
+              espesando y la fragancia puede no mezclarse bien. No pases de 85 °C para no evaporar las notas ligeras del aroma.
+            </li>
+            <li>
+              <strong>Tu vertido para soya está bien</strong>: 50–55 °C entra en el rango del fabricante (52–63 °C). Más frío
+              salen grumos y la superficie áspera; más caliente, "frosting" (manchas blancas) y hundimientos.
+            </li>
+            <li>
+              <strong>La parafina se vierte un poco más caliente</strong>: CandleScience recomienda unos 77 °C. Por debajo de
+              71 °C salen "líneas de salto" y se pega peor al vidrio.
+            </li>
+            <li>Tu 9 % de esencia coincide con el máximo recomendado para soya (7–9 %; hasta 10 % en algunas).</li>
+            <li>
+              Los rangos cambian con la marca de cera, el recipiente y la temporada: haz una vela de prueba con cada cera nueva y
+              revisa la ficha técnica de tu proveedor.
+            </li>
+          </ul>
+        </aside>
+      </Calculadora>
+
+      <Calculadora receta="jabones" titulo="Jabones" icono="jabon" ayuda="Pon los gramos de agua que le caben al molde." />
     </main>
 
-    <script>
-      import { calcularInsumos, type Insumos } from '@/domain/calculadora';
-
-      const formato = new Intl.NumberFormat('es-MX', { maximumFractionDigits: 1 });
-
-      for (const formulario of document.querySelectorAll<HTMLFormElement>('[data-calculadora]')) {
-        const agua = formulario.querySelector<HTMLInputElement>('input[name="agua"]')!;
-        const salidas = [...formulario.querySelectorAll<HTMLElement>('[data-resultado]')];
-
-        const mostrar = () => {
-          const gramos = agua.valueAsNumber;
-          const insumos = Number.isFinite(gramos) && gramos > 0 ? calcularInsumos(gramos) : null;
-          for (const salida of salidas) {
-            const valor = insumos?.[salida.dataset.resultado as keyof Insumos];
-            salida.textContent = valor === undefined ? '—' : `${formato.format(valor)} g`;
-          }
-        };
-
-        agua.addEventListener('input', mostrar);
-        formulario.addEventListener('submit', (e) => e.preventDefault());
-        // Al volver con "atrás", el navegador puede recordar el número escrito.
-        mostrar();
-      }
-    </script>
 
     <style>
       .calc {
@@ -175,83 +138,38 @@ const temperaturas = [
         font-family: var(--fuente-display);
         font-size: var(--texto-2xl);
         color: var(--color-cera);
-        margin-bottom: var(--espacio-2);
+        margin-bottom: var(--espacio-4);
       }
 
-      .calc__form {
-        margin-top: var(--espacio-6);
-        display: grid;
-        gap: var(--espacio-6);
-      }
-
-      .calc__campo {
-        display: grid;
+      .calc__saltos {
+        display: flex;
+        flex-wrap: wrap;
         gap: var(--espacio-2);
-        font-weight: 700;
       }
 
-      .calc__entrada {
-        display: flex;
+      .calc__salto {
+        display: inline-flex;
         align-items: center;
-        gap: var(--espacio-3);
-        font-size: var(--texto-xl);
-      }
-
-      .calc__entrada input {
-        flex: 1;
-        min-width: 0;
-        padding: var(--espacio-3) var(--espacio-4);
-        font: inherit;
-        border: 2px solid var(--color-borde);
-        border-radius: var(--radio-md);
-        background: var(--color-blanco);
-      }
-
-      .calc__entrada input:focus-visible {
-        outline: none;
-        border-color: var(--color-cera);
-        box-shadow: 0 0 0 3px var(--color-cera-suave);
-      }
-
-      .calc__resultados {
-        display: grid;
-        border: 1px solid var(--color-borde);
-        border-radius: var(--radio-lg);
-        overflow: hidden;
-        background: var(--color-blanco);
-      }
-
-      .calc__fila {
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        gap: var(--espacio-4);
-        padding: var(--espacio-4) var(--espacio-5);
-      }
-
-      .calc__fila + .calc__fila {
-        border-top: 1px solid var(--color-borde);
-      }
-
-      .calc__fila dt {
-        display: grid;
+        gap: var(--espacio-2);
+        padding: var(--espacio-2) var(--espacio-4);
+        border-radius: var(--radio-pildora);
         font-weight: 700;
+        text-decoration: none;
       }
 
-      .calc__fila small {
-        font-weight: 400;
-        font-size: var(--texto-xs);
-        color: var(--color-lavanda);
-      }
-
-      .calc__fila dd {
-        font-size: var(--texto-lg);
-        font-variant-numeric: tabular-nums;
-        white-space: nowrap;
-      }
-
-      .calc__fila--total {
+      .calc__salto--velas {
         background: var(--color-cera-suave);
+        color: var(--color-cera-oscuro);
+      }
+
+      .calc__salto--jabones {
+        background: var(--color-morado-suave);
+        color: var(--color-morado);
+      }
+
+      .calc__salto :global(.icono) {
+        width: 1.25rem;
+        height: 1.25rem;
       }
 
       .nota {
@@ -274,7 +192,7 @@ const temperaturas = [
         color: var(--color-cera);
       }
 
-      .nota h3 {
+      .nota h4 {
         font-family: var(--fuente-display);
         font-size: var(--texto-base);
         color: var(--color-cera-oscuro);
@@ -325,12 +243,6 @@ const temperaturas = [
         gap: var(--espacio-3);
         padding-left: var(--espacio-5);
         list-style: disc;
-      }
-
-      .calc__fila--total dd {
-        font-family: var(--fuente-display);
-        font-size: var(--texto-xl);
-        color: var(--color-cera-oscuro);
       }
     </style>
   </body>

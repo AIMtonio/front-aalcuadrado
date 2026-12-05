@@ -234,7 +234,12 @@ Las palabras que no se aceptan están en `src/domain/palabras-prohibidas.ts`. Ag
 
 ### Calculadora de insumos (privada)
 
-En `/calculadora/` pones los gramos de agua que le caben al molde y te da la cera bruta (agua × 0.9), la esencia (9 % de la cera bruta) y la cera neta que hay que pesar (bruta − esencia). Ningún enlace del sitio lleva ahí, no sale en el sitemap, pide a los buscadores no indexarla y no carga Analytics; pero no tiene contraseña: quien conozca la dirección la puede abrir. Los porcentajes están en `src/domain/calculadora.ts`.
+En `/calculadora/` hay dos calculadoras. En las dos pones los gramos de agua que le caben al molde:
+
+- **Velas:** cera bruta (agua × 0.9), esencia (9 % de la cera bruta) y cera neta que hay que pesar (bruta − esencia). Abajo está la nota de temperaturas.
+- **Jabones:** glicerina bruta (agua × 1.05), esencia (2 % de la glicerina bruta) y glicerina neta (bruta − esencia).
+
+ Ningún enlace del sitio lleva ahí, no sale en el sitemap, pide a los buscadores no indexarla y no carga Analytics; pero no tiene contraseña: quien conozca la dirección la puede abrir. Los factores y porcentajes están en `RECETAS`, en `src/domain/calculadora.ts`.
 
 ---
 
